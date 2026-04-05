@@ -64,11 +64,15 @@ def apply_global_style():
 
     /* 🔥 BUTTON */
     .stButton > button {{
-        background: linear-gradient(90deg,#ff4b2b,#ff416c);
-        color: white;
+        background: linear-gradient(90deg,#ff4b2b,#ff416c) !important;
+        color: white !important;
         border-radius: 10px;
         border: none;
         font-weight: 600;
+    }}
+
+    .stButton > button p {{
+        color: white !important;
     }}
 
     .stButton > button:hover {{

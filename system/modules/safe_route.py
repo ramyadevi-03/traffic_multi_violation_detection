@@ -84,7 +84,6 @@ def load_optimized_graph(v="v3.0_NUCLEAR"):
             type_mult = 3.0 # Prefer quiet residential streets for Safe mode
             
         data["weight_safe"] = length * type_mult
-        data["weight_balanced"] = length * (1.0 + (type_mult - 1.0)/2)
         data["travel_time"] = travel_time
 
     # Find nodes within 500m of blackspots
@@ -99,13 +98,11 @@ def load_optimized_graph(v="v3.0_NUCLEAR"):
         
         # Massive penalties
         safe_mult = 100 if risk == "HIGH RISK" else 50 if risk == "MEDIUM RISK" else 20
-        bal_mult = 20 if risk == "HIGH RISK" else 10 if risk == "MEDIUM RISK" else 5
         
         for node in nearby_nodes:
             for neighbor in G.neighbors(node):
                 for key in G[node][neighbor]:
                     G[node][neighbor][key]["weight_safe"] *= safe_mult
-                    G[node][neighbor][key]["weight_balanced"] *= bal_mult
 
     return G
 
@@ -150,7 +147,7 @@ def get_color(risk):
 # ------------------------------------------------
 
 def generate_routes(start_coord, end_coord):
-    """Finds 3 distinct routes using Safe/Balanced/Fast weightings."""
+    """Finds 2 distinct routes using Safe/Fast weightings."""
     G = load_optimized_graph()
     
     orig = ox.distance.nearest_nodes(G, start_coord[1], start_coord[0])
@@ -158,10 +155,9 @@ def generate_routes(start_coord, end_coord):
 
     # Distinct weight algorithms
     route_safe = nx.shortest_path(G, orig, dest, weight="weight_safe")
-    route_balanced = nx.shortest_path(G, orig, dest, weight="weight_balanced")
     route_fast = nx.shortest_path(G, orig, dest, weight="travel_time")
 
-    return G, route_safe, route_balanced, route_fast
+    return G, route_safe, route_fast
 
 # ------------------------------------------------
 # MAP RENDERING
@@ -251,10 +247,10 @@ def show_safe_route():
                 st.error("Could not find locations. Try being more specific (e.g. NYC addresses).")
                 return
 
-            G, r_safe, r_bal, r_fast = generate_routes(sc, dc)
+            G, r_safe, r_fast = generate_routes(sc, dc)
             bs = load_blackspots()
 
-            st.session_state.routes = {"Safe": r_safe, "Balanced": r_bal, "Fast": r_fast}
+            st.session_state.routes = {"Safe": r_safe, "Fast": r_fast}
             st.session_state.G = G
             st.session_state.bs = bs
             st.session_state.sc = sc
@@ -267,7 +263,7 @@ def show_safe_route():
         sc = st.session_state.sc
         dc = st.session_state.dc
 
-        selected = st.radio("Choose Route Strategy:", ["Safe", "Balanced", "Fast"], horizontal=True)
+        selected = st.radio("Choose Route Strategy:", ["Safe", "Fast"], horizontal=True)
         route = st.session_state.routes[selected]
 
         m_html, score, high, med, safe = plot_route(G, route, sc, dc, bs, show_heatmap)
@@ -290,7 +286,7 @@ def show_safe_route():
 
         # Comparison Table
         comparison_data = []
-        for r_name in ["Safe", "Balanced", "Fast"]:
+        for r_name in ["Safe", "Fast"]:
             r = st.session_state.routes[r_name]
             d = calculate_distance(G, r)
             t = estimate_travel_time(G, r)
