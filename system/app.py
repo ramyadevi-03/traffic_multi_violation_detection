@@ -493,84 +493,103 @@ margin-bottom:20px;
 # --------------------------------------------------
 # CUSTOM CSS (Professional UI)
 # --------------------------------------------------
-st.markdown("""
+st.markdown(f"""
 <style>
 
 /* MAIN BACKGROUND */
-.main {
-    background-color:#f3f4f6;
-}
-[data-testid="stSidebar"] * {
+.main {{
+    background:
+        linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.85)),
+        url("data:image/png;base64,{bg_img}");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}}
+
+[data-testid="stSidebar"] * {{
     color:white !important;
-}
+}}
 /* TITLE */
-.title{
+.title{{
 font-size:42px;
 font-weight:700;
-color:#111827;
-}
+color:#ffffff;
+text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}}
 
 /* CARDS */
-.card{
-background:white;
+.card{{
+background:rgba(255,255,255,0.08);
+backdrop-filter: blur(20px);
+-webkit-backdrop-filter: blur(20px);
+border: 1px solid rgba(255,255,255,0.2);
 padding:25px;
 border-radius:18px;
-box-shadow:0px 8px 25px rgba(0,0,0,0.08);
+box-shadow:0px 8px 30px rgba(0,0,0,0.7);
 text-align:center;
 transition:0.3s;
-}
-.card:hover{
+}}
+.card h1, .card h3 {{
+color: #ffffff;
+}}
+
+.card:hover{{
 transform:translateY(-5px);
-}
+box-shadow:0px 12px 35px rgba(0,0,0,0.9);
+}}
 
 /* METRIC */
-.metric{
+.metric{{
 font-size:30px;
 font-weight:700;
-color:#dc2626;
-}
+color:#ef4444;
+}}
 
 /* LABEL */
-.label{
+.label{{
 font-size:14px;
-color:#6b7280;
-}
+color:#cbd5e1;
+}}
 
 /* SECTION HEADINGS */
-.section{
+.section{{
 font-size:28px;
 font-weight:600;
 margin-top:10px;
 margin-bottom:10px;
-color:#111827;
-}
+color:#ffffff;
+}}
 
 /* BUTTON */
-.stButton>button{
-background:linear-gradient(90deg,#dc2626,#b91c1c);
-color:white;
+.stButton>button{{
+background:linear-gradient(90deg,#dc2626,#b91c1c) !important;
+color:white !important;
 border-radius:10px;
 border:none;
 padding:10px 25px;
 font-weight:600;
 transition:0.3s;
-}
-.stButton>button:hover{
+}}
+.stButton>button:hover{{
 transform:scale(1.05);
 box-shadow:0 5px 15px rgba(220,38,38,0.4);
-}
+}}
 
 /* PROGRESS BAR */
-.stProgress > div > div {
+.stProgress > div > div {{
 background:#dc2626;
-}
+}}
 
 /* DATAFRAME */
-[data-testid="stDataFrame"] {
+[data-testid="stDataFrame"] {{
 border-radius:15px;
 overflow:hidden;
-box-shadow:0 5px 15px rgba(0,0,0,0.05);
-}
+box-shadow:0 5px 20px rgba(0,0,0,0.5);
+}}
+
+p, span, div:not(.stButton>button):not(.alert) {{
+color: #f8fafc;
+}}
 
 </style>
 """, unsafe_allow_html=True)
