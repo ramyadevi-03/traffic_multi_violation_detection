@@ -128,5 +128,4 @@ def show_risk_prediction():
             st.subheader(f"Urban Safety Index: {100 - city_risk}/100")
             st.progress((100 - city_risk) / 100)
             
-    st.markdown('</div>', unsafe_allow_html=True)
-e_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
