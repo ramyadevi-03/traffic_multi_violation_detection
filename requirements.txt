@@ -1,0 +1,12 @@
+streamlit
+pandas
+numpy
+torch
+transformers
+spacy
+folium
+streamlit-folium
+matplotlib
+plotly
+scipy
+osmnx
