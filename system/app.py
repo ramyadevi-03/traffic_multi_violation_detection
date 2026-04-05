@@ -6,9 +6,9 @@ import numpy as np
 import torch
 import torch.nn as nn
 import hashlib
-import osmx as ox
+import osmnx as ox
 
-from transformers import DistilBertTokenizer, DistilBertModel
+from transformers import AutoTokenizer, AutoModel
 from streamlit_folium import st_folium
 
 from modules.map_generator import generate_map
@@ -17,6 +17,8 @@ from modules.blackspot_detector import generate_blackspot_map
 from modules.predictor import extract_location_from_text
 from modules.safe_route import show_safe_route
 from modules.risk_prediction_map import show_risk_prediction
+from modules.analytics import show_analytics
+from modules.data_loader import get_unified_data
 # --------------------------------------------------
 # STREAMLIT PAGE CONFIG (must be first Streamlit call)
 # --------------------------------------------------
@@ -312,7 +314,7 @@ div[data-testid="stSelectbox"] select:focus {{
 # --------------------------------------------------
 # DATA FILES
 # --------------------------------------------------
-DATA_FILE = "data/nyc_traffic_preprocessed.csv"
+# DATA_FILE definition removed - Now using get_unified_data() engine
 MARKER_FILE = "data/accident_markers.csv"
 
 
@@ -388,6 +390,17 @@ section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="tr
 background:linear-gradient(90deg,#dc2626,#ef4444);
 color:white !important;
 box-shadow:0 0 15px rgba(239,68,68,0.6);
+}
+
+/* Sidebar Info Visibility */
+[data-testid="stSidebar"] div[data-testid="stAlert"] * {
+    color: #1a1a1a !important;
+}
+
+/* Sidebar Selectbox Visibility */
+[data-testid="stSidebar"] div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
+    color: #1a1a1a !important;
+    font-weight: 600 !important;
 }
 
 
@@ -574,11 +587,11 @@ st.caption("AI-Powered Multi-Violation Traffic Risk Analyzer")
 class AccidentClassifier(nn.Module):
     def __init__(self):
         super().__init__()
-        self.bert = DistilBertModel.from_pretrained("distilbert-base-uncased")
+        self.bert = AutoModel.from_pretrained("distilbert-base-uncased")
         self.dropout = nn.Dropout(0.3)
         self.out = nn.Linear(768, 6)
 
-    def forward(self, input_ids, attention_mask):
+    def forward(self, input_ids, attention_mask, **kwargs):
         outputs = self.bert(input_ids=input_ids, attention_mask=attention_mask)
         pooled = outputs.last_hidden_state[:,0]
         return self.out(self.dropout(pooled))
@@ -588,17 +601,19 @@ class AccidentClassifier(nn.Module):
 # --------------------------------------------------
 @st.cache_resource
 def load_model():
-
     model = AccidentClassifier()
-
+    
+    # Calculate robust path relative to the script's location
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    root_dir = os.path.dirname(current_dir)
+    model_path = os.path.join(root_dir, "models", "distilbert_multilabel_traffic.pth")
+    
     model.load_state_dict(
-        torch.load("models/distilbert_multilabel_traffic.pth",
-        map_location=torch.device("cpu"))
+        torch.load(model_path, map_location=torch.device("cpu"))
     )
-
+    
     model.eval()
-    tokenizer = DistilBertTokenizer.from_pretrained("distilbert-base-uncased")
-
+    tokenizer = AutoTokenizer.from_pretrained("distilbert-base-uncased")
     return model, tokenizer
 
 model, tokenizer = load_model()
@@ -618,7 +633,11 @@ def predict_text(text):
     )
 
     with torch.no_grad():
-        outputs = model(**inputs)
+        # Specifically pass only the required parameters to the model
+        outputs = model(
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"]
+        )
 
     probs = torch.sigmoid(outputs).numpy()[0]
 
@@ -662,63 +681,55 @@ def predict_text(text):
         color = "green"
 
     return detected, probs, risk_score, risk_level, color
-# --------------------------------------------------
-# SIDEBAR NAVIGATION
-# --------------------------------------------------
+# ---------------------------------# ---------------------------------
+# SIDEBAR NAVIGATION (v3.2.1)
+# ---------------------------------
+st.sidebar.empty() # POWER WASH SIDEBAR
 
-st.sidebar.markdown("## 🚦 Traffic AI Control")
-st.sidebar.caption("Smart Monitoring System")
+st.sidebar.title("🛠️ System Management v3.2")
+if st.sidebar.button("🔄 Reset Traffic Engine", help="Clears memory and forces a fresh route calculation"):
+    st.cache_resource.clear()
+    st.cache_data.clear()
+    st.success("Engine Reset! Please re-run your route search.")
+    st.rerun()
+
 st.sidebar.divider()
 
 # ---------------------------------
-# ADMIN NAVIGATION
+# ROLE-BASED NAVIGATION
 # ---------------------------------
-
 if st.session_state.role == "admin":
-
-    st.sidebar.subheader("Admin Panel")
-
-    if st.sidebar.button("🏠 Dashboard"):
-        st.session_state.page = "dashboard"
-
-    if st.sidebar.button("⚠ Blackspots"):
-        st.session_state.page = "blackspots"
-
-    if st.sidebar.button("🧠 Prediction"):
-        st.session_state.page = "prediction"
-
-    if st.sidebar.button("🗺 Map View"):
-        st.session_state.page = "map"
-
-
-# ---------------------------------
-# USER NAVIGATION
-# ---------------------------------
+    st.sidebar.subheader("Admin Navigation")
+    selected_page = st.sidebar.selectbox(
+        "Direct Navigation",
+        ["Dashboard", "Safe Route Finder", "Risk Prediction Map", "Blackspots", "Prediction", "City Analytics"],
+        index=0
+    )
+    
+    if selected_page == "Dashboard": st.session_state.page = "dashboard"
+    elif selected_page == "Safe Route Finder": st.session_state.page = "route"
+    elif selected_page == "Risk Prediction Map": st.session_state.page = "risk_map"
+    elif selected_page == "Blackspots": st.session_state.page = "blackspots"
+    elif selected_page == "Prediction": st.session_state.page = "prediction"
+    elif selected_page == "City Analytics": st.session_state.page = "city_analytics"
 
 elif st.session_state.role == "user":
-
-    st.sidebar.subheader("User Panel")
-
-    page = st.sidebar.radio(
-        "Navigation",
-        ["Safe Route Finder","Risk Prediction Map"],
+    st.sidebar.subheader("User Navigation")
+    selected_page = st.sidebar.selectbox(
+        "Go to Page",
+        ["Safe Route Finder", "Risk Prediction Map", "City Analytics"],
+        index=0
     )
+    
+    if selected_page == "Safe Route Finder": st.session_state.page = "route"
+    elif selected_page == "Risk Prediction Map": st.session_state.page = "risk_map"
+    elif selected_page == "City Analytics": st.session_state.page = "city_analytics"
 
-    if page == "Safe Route Finder":
-        st.session_state.page = "route"
-        st.container() 
-    
-    elif page == "Risk Prediction Map":
-        st.session_state.page = "risk_map"
-    
 # ---------------------------------
 # LOGOUT
 # ---------------------------------
-
 st.sidebar.divider()
-
 if st.sidebar.button("🚪 Logout"):
-
     st.session_state.logged_in = False
     st.session_state.role = None
     st.session_state.page = "dashboard"
@@ -732,6 +743,8 @@ if st.sidebar.button("🚪 Logout"):
 page = st.session_state.page
 if st.session_state.page == "route":
     show_safe_route()
+elif st.session_state.page == "city_analytics":
+    show_analytics()
 elif st.session_state.page =="risk_map":
     show_risk_prediction()
 
@@ -743,7 +756,7 @@ elif page == "dashboard":
 
     import pandas as pd
     import os
-    df = pd.read_csv(DATA_FILE)
+    df = get_unified_data()
 
     if os.path.exists(MARKER_FILE):
         markers_df = pd.read_csv(MARKER_FILE)
@@ -763,7 +776,7 @@ elif page == "dashboard":
         <div class="hero-text">
             <div class="hero-title">TRAFFIC SAFETY CONTROL</div>
             <div class="hero-sub">AI-Powered Accident Monitoring System</div>
-            <div class="sos">LIVE</div>
+            <div class="sos">📡 LIVE SYNCED</div>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -803,7 +816,8 @@ elif page == "blackspots":
 
     st.markdown('<div class="section">📍 High Risk Locations</div>', unsafe_allow_html=True)
 
-    spots = detect_blackspots("data/nyc_traffic_preprocessed.csv")
+    df_unified = get_unified_data()
+    spots = detect_blackspots(df_unified)
 
     st.dataframe(spots, use_container_width=True)
 
@@ -811,7 +825,7 @@ elif page == "blackspots":
     
     st.subheader("🚧 Accident Blackspot Detection")
 
-    blackspot_map = generate_blackspot_map("data/nyc_traffic_preprocessed.csv")
+    blackspot_map = generate_blackspot_map(df_unified)
 
     st.components.v1.html(
     blackspot_map._repr_html_(),
@@ -924,7 +938,8 @@ elif page == "map":
     import pandas as pd
     import os
 
-    map_obj = generate_map("data/nyc_traffic_preprocessed.csv")
+    df_map = get_unified_data()
+    map_obj = generate_map(df_map)
 
     if os.path.exists(MARKER_FILE):
 

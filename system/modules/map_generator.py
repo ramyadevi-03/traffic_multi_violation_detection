@@ -2,9 +2,11 @@ import pandas as pd
 import folium
 import numpy as np
 
-def generate_map(csv_path, extra_location=None):
-
-    df_map = pd.read_csv(csv_path)
+def generate_map(data_input, extra_location=None):
+    if isinstance(data_input, str):
+        df_map = pd.read_csv(data_input)
+    else:
+        df_map = data_input
 
     violation_explanations = {
         'speeding': 'Speeding',
@@ -74,21 +76,6 @@ def generate_map(csv_path, extra_location=None):
 
     return nyc_map
 
-# import pandas as pd
-# import folium
-# import numpy as np
-# from modules.blackspot_detector import detect_blackspots
-
-
-# def generate_map(csv_path, extra_location=None):
-
-#     df_map = pd.read_csv(csv_path)
-
-#     violation_explanations = {
-#         'speeding': 'Speeding',
-#         'signal_violation': 'Signal Violation',
-#         'careless_driving': 'Careless Driving',
-#         'distracted': 'Driver Distraction',
 #         'wrong_lane': 'Wrong Lane Usage',
 #         'drink_drive': 'Drunk Driving'
 #     }

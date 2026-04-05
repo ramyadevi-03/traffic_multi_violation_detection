@@ -82,9 +82,11 @@ def get_location(lat, lon):
 
     return address
 @st.cache_data
-def detect_blackspots(file):
-
-    df = pd.read_csv(file)
+def detect_blackspots(data_input):
+    if isinstance(data_input, str):
+        df = pd.read_csv(data_input)
+    else:
+        df = data_input
 
     df = df[(df["LATITUDE"] != 0) & (df["LONGITUDE"] != 0)]
     df = df.dropna(subset=["LATITUDE", "LONGITUDE"])
@@ -129,9 +131,9 @@ def detect_blackspots(file):
 # ------------------------------------------------
 # BLACKSPOT MAP
 # ------------------------------------------------
-def generate_blackspot_map(file):
+def generate_blackspot_map(data_input):
 
-    blackspots = detect_blackspots(file)
+    blackspots = detect_blackspots(data_input)
 
     blackspot_map = folium.Map(
         location=[40.7128, -74.0060],
@@ -189,10 +191,12 @@ def generate_blackspot_map(file):
 # # ------------------------------------------------
 # # BLACKSPOT DETECTION USING DBSCAN
 # # ------------------------------------------------
-# def detect_blackspots(file):
-
-#     df = pd.read_csv(file)
-
+# def detect_blackspots(data_input):
+#     if isinstance(data_input, str):
+#         df = pd.read_csv(data_input)
+#     else:
+#         df = data_input
+        
 #     # Remove invalid coordinates
 #     df = df[(df["LATITUDE"] != 0) & (df["LONGITUDE"] != 0)]
 #     df = df.dropna(subset=["LATITUDE", "LONGITUDE"])
@@ -206,7 +210,7 @@ def generate_blackspot_map(file):
 #     df["cluster"] = clusters
 
 #     # Remove noise points (-1)
-#     df = df[df["cluster"] != -1]
+#     df = df[df["cluster"] != -1].copy()
 
 #     grouped = (
 #         df.groupby("cluster")
@@ -244,9 +248,9 @@ def generate_blackspot_map(file):
 # # ------------------------------------------------
 # # GENERATE BLACKSPOT MAP (SEPARATE PAGE)
 # # ------------------------------------------------
-# def generate_blackspot_map(file):
+# def generate_blackspot_map(data_input):
 
-#     blackspots = detect_blackspots(file)
+#     blackspots = detect_blackspots(data_input)
 
 #     blackspot_map = folium.Map(
 #         location=[40.7128, -74.0060],

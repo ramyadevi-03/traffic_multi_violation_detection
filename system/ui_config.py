@@ -1,10 +1,15 @@
 import streamlit as st
 import base64
+import os
 
 def apply_global_style():
 
-    def get_base64(file):
-        with open(file, "rb") as f:
+    def get_base64(file_path):
+        # Calculate robust path relative to the script's location
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        root_dir = os.path.dirname(current_dir)
+        full_path = os.path.join(root_dir, file_path)
+        with open(full_path, "rb") as f:
             return base64.b64encode(f.read()).decode()
 
     bg_img = get_base64("assets/bg.png")
